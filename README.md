@@ -84,4 +84,4 @@ A code email arrives about every 9 hours. To keep them out of your inbox, create
 
 If Citycom or the mail server later rejects a password, Home Assistant shows a re-authentication notice where you can enter the new ones.
 
-Requires Home Assistant 2025.8 or newer.
+Requires Home Assistant 2026.10 or newer.
