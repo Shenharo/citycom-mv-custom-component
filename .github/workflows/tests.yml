@@ -35,6 +35,9 @@ jobs:
         - name: "Install requirements"
           run: |
             python3 -m pip install "$CITYCOM_MV_API" pytest-homeassistant-custom-component pytest-timeout
+            # Home Assistant's own pins: pip alone picks newer Bluetooth libraries than its test fixtures support.
+            constraints=$(python3 -c "import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / 'package_constraints.txt')")
+            python3 -m pip install -c "$constraints" habluetooth bluetooth-auto-recovery
 
         - name: "Run"
           shell: bash
