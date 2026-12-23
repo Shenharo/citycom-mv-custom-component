@@ -15,12 +15,15 @@ jobs:
       contents: write
     steps:
       - name: "Checkout the repository"
-        uses: "actions/checkout@v6.0.2"
+        uses: "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd" # v6.0.2
 
       - name: "Adjust version number"
         shell: "bash"
+        env:
+          # Through the environment, so a tag's text is never run as shell code.
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          yq -i -o json '.version="${{ github.event.release.tag_name }}"' \
+          yq -i -o json '.version = strenv(TAG)' \
             "${{ github.workspace }}/custom_components/citycom_mv_water_meter/manifest.json"
 
       - name: "ZIP the integration directory"
@@ -30,6 +33,6 @@ jobs:
           zip citycom-mv.zip -r ./
 
       - name: "Upload the ZIP file to the release"
-        uses: softprops/action-gh-release@v2.5.0
+        uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b # v2.5.0
         with:
           files: ${{ github.workspace }}/custom_components/citycom_mv_water_meter/citycom-mv.zip
