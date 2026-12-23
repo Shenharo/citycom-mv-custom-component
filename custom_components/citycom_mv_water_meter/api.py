@@ -10,6 +10,7 @@ from citycom_mv_api.citycom_mv_client import CityComMVClient
 from citycom_mv_api.models.exceptions import CitycomError, LoginError, TokenExpiredError
 from citycom_mv_api.models.jwt import JWT
 from citycom_mv_api.models.TimePeriodOptions import TimePeriodOptions
+from loguru import logger as library_logger
 
 if TYPE_CHECKING:
     import aiohttp
@@ -19,6 +20,13 @@ if TYPE_CHECKING:
     from citycom_mv_api.models.CustomerInformation import CustomerInformation
     from citycom_mv_api.models.login_challenge import LoginChallenge
     from citycom_mv_api.models.Reading import MeterReadings
+
+
+# citycom-mv-api logs with loguru, which prints debug messages to stderr whatever
+# Home Assistant's log level is, and up to 1.2.1 those hold whole responses: the
+# access token and the customer's name, phone and address. Its errors reach the
+# log through the exceptions below.
+library_logger.disable("citycom_mv_api")
 
 
 class CitycomApiClientError(Exception):

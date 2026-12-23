@@ -14,6 +14,9 @@ env:
   # Same version as manifest.json; installed from the tag so CI does not wait on PyPI.
   CITYCOM_MV_API: "citycom-mv-api @ git+https://github.com/Shenharo/py-citycom-mv-api@v1.2.1"
 
+permissions:
+  contents: read
+
 jobs:
   pytest:
     name: "Pytest"
@@ -21,10 +24,10 @@ jobs:
     timeout-minutes: 20
     steps:
         - name: "Checkout the repository"
-          uses: "actions/checkout@v6.0.2"
+          uses: "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd" # v6.0.2
 
         - name: "Set up Python"
-          uses: actions/setup-python@v6.2.0
+          uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
           with:
             python-version: "3.14"
             cache: "pip"
@@ -32,6 +35,9 @@ jobs:
         - name: "Install requirements"
           run: |
             python3 -m pip install "$CITYCOM_MV_API" pytest-homeassistant-custom-component pytest-timeout
+            # Home Assistant's own pins: pip alone picks newer Bluetooth libraries than its test fixtures support.
+            constraints=$(python3 -c "import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / 'package_constraints.txt')")
+            python3 -m pip install -c "$constraints" habluetooth bluetooth-auto-recovery
 
         - name: "Run"
           shell: bash

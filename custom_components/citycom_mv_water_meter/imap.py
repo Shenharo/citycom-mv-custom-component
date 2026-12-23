@@ -7,11 +7,12 @@ import contextlib
 import email
 import imaplib
 import re
+import ssl
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from email.message import Message
-from email.utils import parsedate_to_datetime
+from email.utils import getaddresses, parsedate_to_datetime
 from html import unescape
 
 from .const import LOGGER
@@ -84,16 +85,49 @@ def _message_time(message: Message) -> datetime | None:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
+def is_from(message: Message, sender: str) -> bool:
+    """Whether the email's address is the sender's.
+
+    IMAP's FROM search is a substring match, so it also returns mail that only
+    mentions the address, for example in the display name.
+    """
+    addresses = [
+        address.lower()
+        for _, address in getaddresses([str(h) for h in message.get_all("From", [])])
+        if address
+    ]
+    wanted = sender.strip().lower()
+    if len(addresses) != 1 or not wanted:
+        return False
+    if "@" in wanted.lstrip("@"):
+        return addresses[0] == wanted
+    domain = addresses[0].rpartition("@")[2]
+    wanted = wanted.lstrip("@")
+    return domain == wanted or domain.endswith(f".{wanted}")
+
+
+def _quote(text: str) -> str:
+    """Quote a setting for an IMAP command."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def _connect(settings: ImapSettings) -> imaplib.IMAP4_SSL:
     try:
-        client = imaplib.IMAP4_SSL(settings.host, settings.port, timeout=30)
+        # Without a context imaplib accepts any certificate, and the password would
+        # go to whoever answers. This one checks the certificate and host name.
+        client = imaplib.IMAP4_SSL(
+            settings.host,
+            settings.port,
+            ssl_context=ssl.create_default_context(),
+            timeout=30,
+        )
     except OSError as err:
         raise ImapError(f"Cannot connect to {settings.host}: {err}") from err
     try:
         client.login(settings.username, settings.password)
     except imaplib.IMAP4.error as err:
         raise ImapAuthError(str(err)) from err
-    status, _ = client.select(f'"{settings.folder}"', readonly=True)
+    status, _ = client.select(_quote(settings.folder), readonly=True)
     if status != "OK":
         client.logout()
         raise ImapError(f"Cannot open folder {settings.folder}")
@@ -110,7 +144,7 @@ def find_code(settings: ImapSettings, since: datetime) -> str | None:
     client = _connect(settings)
     try:
         day = (since - _SINCE_SLACK).strftime("%d-%b-%Y")
-        criteria = f'(SINCE {day} FROM "{settings.sender}")'
+        criteria = f"(SINCE {day} FROM {_quote(settings.sender)})"
         status, data = client.search(None, criteria)
         if status != "OK":
             raise ImapError(f"Search failed: {data}")
@@ -123,6 +157,12 @@ def find_code(settings: ImapSettings, since: datetime) -> str | None:
             if received is None or received < since - _SINCE_SLACK:
                 # Results are oldest first, so everything before this is older too.
                 break
+            if not is_from(message, settings.sender):
+                LOGGER.warning(
+                    "Ignoring an email that mentions %s but was not sent by it",
+                    settings.sender,
+                )
+                continue
             if code := extract_code(message):
                 return code
         return None
