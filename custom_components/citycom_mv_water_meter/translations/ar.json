@@ -2,7 +2,6 @@
     "config": {
         "step": {
             "user": {
-                "description": "استخدم اسم المستخدم وكلمة المرور التي تستخدمها للدخول إلى https://citycom-mv.com/login",
                 "data": {
                     "username": "اسم المستخدم",
                     "password": "كلمة المرور"

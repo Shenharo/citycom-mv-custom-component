@@ -62,6 +62,8 @@ from .imap import (
     check_login,
 )
 
+APP_PASSWORDS_URL = "https://myaccount.google.com/apppasswords"
+
 TEXT = selector.TextSelector()
 
 
@@ -160,6 +162,7 @@ class CitycomFlowHandler(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=_user_schema(user_input or self._data),
+            description_placeholders={"app_passwords_url": APP_PASSWORDS_URL},
             errors=errors,
         )
 

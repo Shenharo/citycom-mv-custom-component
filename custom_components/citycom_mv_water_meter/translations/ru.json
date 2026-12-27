@@ -2,7 +2,6 @@
     "config": {
         "step": {
             "user": {
-                "description": "Используйте имя пользователя и пароль, которые вы используете для входа на https://citycom-mv.com/login",
                 "data": {
                     "username": "Имя пользователя",
                     "password": "Пароль"
